@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Video Downloader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 600px;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 0.95em;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .url-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .format-selector {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .format-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .format-option input[type="radio"] {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+        }
+
+        .format-option label {
+            margin-bottom: 0;
+            cursor: pointer;
+            font-weight: normal;
+        }
+
+        .download-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .download-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .download-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .message.error {
+            display: block;
+            background: #fee;
+            color: #c33;
+            border: 1px solid #fcc;
+        }
+
+        .message.success {
+            display: block;
+            background: #efe;
+            color: #3a6;
+            border: 1px solid #cfc;
+        }
+
+        .info-box {
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .info-box p {
+            margin-bottom: 8px;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+        }
+
+        .example-link {
+            color: #667eea;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .example-link:hover {
+            color: #764ba2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📥 YouTube Video Downloader</h1>
+        <p class="subtitle">Download any YouTube video in MP3 or MP4 format</p>
+
+        <div class="input-group">
+            <label for="url">Enter YouTube URL:</label>
+            <input type="url" id="url" class="url-input" placeholder="https://www.youtube.com/watch?v=..." required>
+        </div>
+
+        <div class="format-selector">
+            <div class="format-option">
+                <input type="radio" id="mp4" name="format" value="mp4" checked>
+                <label for="mp4">🎬 MP4 (Video)</label>
+            </div>
+            <div class="format-option">
+                <input type="radio" id="mp3" name="format" value="mp3">
+                <label for="mp3">🎵 MP3 (Audio)</label>
+            </div>
+        </div>
+
+        <button class="download-btn" onclick="downloadVideo()">Download Video</button>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing your request...</p>
+        </div>
+
+        <div class="message" id="message"></div>
+
+        <div class="info-box">
+            <p><strong>⚠️ Important Notes:</strong></p>
+            <ul>
+                <li>Only download videos you have permission to download</li>
+                <li>Respect copyright and content creators' rights</li>
+                <li>Videos are processed through our secure API</li>
+                <li>Large videos may take a few moments to process</li>
+            </ul>
+            <p style="margin-top: 10px;"><strong>Try these examples:</strong></p>
+            <ul>
+                <li class="example-link" onclick="fillExampleUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')">🎵 Rick Astley - Never Gonna Give You Up</li>
+                <li class="example-link" onclick="fillExampleUrl('https://www.youtube.com/watch?v=kJQP7kiw5Fk')">🎬 Luis Fonsi - Despacito</li>
+                <li class="example-link" onclick="fillExampleUrl('https://www.youtube.com/watch?v=9bZkp7q19f0')">🎵 PSY - Gangnam Style</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = "https://variative-osculatory-lakenya.ngrok-free.dev";
+
+        function fillExampleUrl(url) {
+            document.getElementById('url').value = url;
+        }
+
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            
+            // Auto hide after 5 seconds
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function isValidYouTubeUrl(url) {
+            if (!url) return false;
+            
+            // Basic YouTube URL validation
+            const patterns = [
+                /^(https?:\/\/)?(www\.)?youtube\.com\/watch\?v=[\w-]+(&\S*)?$/,
+                /^(https?:\/\/)?(www\.)?youtu\.be\/[\w-]+$/,
+                /^(https?:\/\/)?(www\.)?youtube\.com\/embed\/[\w-]+$/,
+                /^(https?:\/\/)?(www\.)?youtube\.com\/v\/[\w-]+$/
+            ];
+            
+            return patterns.some(pattern => pattern.test(url));
+        }
+
+        async function downloadVideo() {
+            const urlInput = document.getElementById('url');
+            const url = urlInput.value.trim();
+            const format = document.querySelector('input[name="format"]:checked').value;
+            const loadingDiv = document.getElementById('loading');
+            const downloadBtn = document.querySelector('.download-btn');
+
+            // Clear previous messages
+            document.getElementById('message').style.display = 'none';
+
+            // Validate URL
+            if (!url) {
+                showMessage('Please enter a YouTube URL', 'error');
+                urlInput.focus();
+                return;
+            }
+
+            if (!isValidYouTubeUrl(url)) {
+                showMessage('Please enter a valid YouTube URL', 'error');
+                urlInput.focus();
+                return;
+            }
+
+            // Show loading state
+            loadingDiv.classList.add('active');
+            downloadBtn.disabled = true;
+
+            try {
+                // Construct the API URL
+                const apiUrl = `${API_BASE_URL}/download?url=${encodeURIComponent(url)}&format=${format}`;
+                
+                // Show preparation message
+                showMessage('Preparing your download...', 'success');
+
+                // Create a hidden link and trigger download
+                const link = document.createElement('a');
+                link.href = apiUrl;
+                link.target = '_blank'; // Open in new tab for download
+                link.download = ''; // Let the server set the filename
+                
+                // Trigger download
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                // Show success message
+                showMessage('Download started! Check your downloads folder.', 'success');
+                
+                // Clear the URL input after successful download (optional)
+                // urlInput.value = '';
+
+            } catch (error) {
+                console.error('Download error:', error);
+                showMessage('Error starting download. Please try again.', 'error');
+            } finally {
+                // Hide loading state
+                loadingDiv.classList.remove('active');
+                downloadBtn.disabled = false;
+            }
+        }
+
+        // Handle Enter key in input field
+        document.getElementById('url').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                downloadVideo();
+            }
+        });
+
+        // Add input validation as user types
+        document.getElementById('url').addEventListener('input', function(e) {
+            const url = e.target.value.trim();
+            const messageDiv = document.getElementById('message');
+            
+            if (url && !isValidYouTubeUrl(url)) {
+                messageDiv.textContent = '⚠️ Please enter a valid YouTube URL';
+                messageDiv.className = 'message error';
+                messageDiv.style.display = 'block';
+            } else if (url && isValidYouTubeUrl(url)) {
+                messageDiv.textContent = '✅ Valid YouTube URL';
+                messageDiv.className = 'message success';
+                messageDiv.style.display = 'block';
+                
+                // Auto hide after 2 seconds
+                setTimeout(() => {
+                    messageDiv.style.display = 'none';
+                }, 2000);
+            } else {
+                messageDiv.style.display = 'none';
+            }
+        });
+
+        // Handle paste events to validate immediately
+        document.getElementById('url').addEventListener('paste', function(e) {
+            setTimeout(() => {
+                const url = e.target.value.trim();
+                if (url && !isValidYouTubeUrl(url)) {
+                    showMessage('Please enter a valid YouTube URL', 'error');
+                }
+            }, 100);
+        });
+
+        // Optional: Add URL parameter handling for direct links
+        window.addEventListener('load', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const videoUrl = urlParams.get('url');
+            if (videoUrl && isValidYouTubeUrl(videoUrl)) {
+                document.getElementById('url').value = videoUrl;
+                // Optionally auto-start download
+                // setTimeout(downloadVideo, 500);
+            }
+        });
+    </script>
+</body>
+</html>
